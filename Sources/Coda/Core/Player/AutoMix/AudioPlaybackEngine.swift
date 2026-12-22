@@ -85,6 +85,11 @@ final class AudioPlaybackEngine {
         }
     }
 
+    /// Host patch: pushes the shared speed to every deck's player.
+    func refreshPlaybackRate() {
+        for deck in decks { deck.refreshPlaybackRate() }
+    }
+
     var volume: Float {
         get { outputVolume }
         set {

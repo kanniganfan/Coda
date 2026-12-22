@@ -31,7 +31,7 @@ open class AudioPlayer {
     /// result in the audio being exhausted before it could fetch new data.
     public var rate: Float {
         get { rateNode.rate }
-        set { rateNode.rate = newValue }
+        set { rateNode.rate = newValue * PlaybackSpeed.shared.multiplier }
     }
 
     /// The player's current state.

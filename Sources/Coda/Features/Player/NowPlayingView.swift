@@ -1680,6 +1680,7 @@ struct NowPlayingTrackMoreMenu: View {
             playbackControls
             Divider()
         }
+        PlaybackSpeedMenu()
         LyricsSourceMenu()
         if showsLyricsAdjustment {
             lyricsTimingControls
@@ -1729,6 +1730,7 @@ struct NowPlayingTrackMoreMenu: View {
         #endif
 
         Divider()
+        PlaybackSpeedMenu()
         LyricsSourceMenu()
         if showsLyricsAdjustment {
             lyricsTimingControls
@@ -2173,3 +2175,26 @@ private struct DesktopPlayerHandle: View {
     }
 }
 #endif
+
+/// Host patch: playback speed submenu (倍速) shown in the player's more menu.
+struct PlaybackSpeedMenu: View {
+    @EnvironmentObject private var player: PlayerService
+
+    var body: some View {
+        Menu {
+            ForEach(PlaybackSpeed.options, id: \.self) { speed in
+                Button {
+                    player.setPlaybackSpeed(speed)
+                } label: {
+                    if abs(player.playbackSpeed - speed) < 0.005 {
+                        Label(PlaybackSpeed.title(speed), systemImage: "checkmark")
+                    } else {
+                        Text(PlaybackSpeed.title(speed))
+                    }
+                }
+            }
+        } label: {
+            Label("播放速度 " + PlaybackSpeed.title(player.playbackSpeed), systemImage: "speedometer")
+        }
+    }
+}

@@ -1,0 +1,55 @@
+name: Patched iOS build (speed)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned iOS IPA (speed patch applied)
+        run: |
+          xcodebuild -workspace ios/CodaIOS.xcworkspace -scheme CodaIOS \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ios-dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            MARKETING_VERSION="0.1.7" CURRENT_PROJECT_VERSION="1" \
+            build
+          APP="$RUNNER_TEMP/ios-dd/Build/Products/Release-iphoneos/CodaIOS.app"
+          mkdir -p "$RUNNER_TEMP/payload/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/payload/Payload/"
+          (cd "$RUNNER_TEMP/payload" && zip -qry "$GITHUB_WORKSPACE/Coda-iOS-0.1.7-speed.ipa" Payload)
+          ls -la Coda-iOS-0.1.7-speed.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Coda-iOS-0.1.7-speed
+          path: Coda-iOS-0.1.7-speed.ipa
+
+  tweak:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build SpeedTweak.dylib
+        run: |
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=16.0 \
+            -dynamiclib -fobjc-arc -O2 \
+            -framework Foundation -framework UIKit -framework AVFoundation \
+            -undefined dynamic_lookup \
+            -o SpeedTweak.dylib tweak/SpeedTweak.m
+          ls -la SpeedTweak.dylib
+          file SpeedTweak.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeedTweak
+          path: SpeedTweak.dylib

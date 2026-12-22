@@ -244,6 +244,16 @@ final class PlayerService: ObservableObject {
         }
     }
 
+    /// Host patch: playback speed (倍速), kept across launches by `PlaybackSpeed`.
+    @Published private(set) var playbackSpeed: Double = Double(PlaybackSpeed.shared.multiplier)
+
+    /// Host patch: changes playback speed for the current track and later ones.
+    func setPlaybackSpeed(_ speed: Double) {
+        PlaybackSpeed.shared.set(speed)
+        playbackSpeed = Double(PlaybackSpeed.shared.multiplier)
+        engine.refreshPlaybackRate()
+    }
+
     @Published private(set) var isFMMode = false
     /// The QQ listening mode FM is playing; nil is the regular FM feed.
     @Published private(set) var qqFMSceneID: String?

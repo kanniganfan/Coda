@@ -56,7 +56,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
         return duration
     }
     var rate: Float {
-        get { state == .playing ? playbackRate : 0 }
+        get { state == .playing ? playbackRate * PlaybackSpeed.shared.multiplier : 0 }
         set {
             if newValue == 0 { pause() }
             else {
@@ -108,6 +108,7 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
                 secondsRequiredToStartPlaying: 0.3, gracePeriodAfterSeekInSeconds: 0.1),
             outputFormat: format, httpDataSink: httpDataSink)
         self.player = player
+        player.rate = 1
         channelCount = format?.channelCount ?? 2
         player.volume = 0
         player.delegate = self
@@ -141,6 +142,12 @@ final class AudioPlaybackDeck: NSObject, @preconcurrency AudioPlayerDelegate {
     }
 
     func play(atRate rate: Float) { self.rate = rate }
+
+    /// Host patch: re-applies the chosen speed without starting or stopping playback.
+    func refreshPlaybackRate() {
+        guard let player else { return }
+        player.rate = playbackRate
+    }
 
     func setAutoMixEqualizer(lowGain: Float, midGain: Float, highGain: Float) {
         autoMixEqualizer.setGains(low: lowGain, mid: midGain, high: highGain)
