@@ -43,7 +43,10 @@ jobs:
               -undefined dynamic_lookup -fuse-ld=lld \
               -o SpeedTweak.dylib tweak/SpeedTweak.m
           }
-          build || build -nostdlib
+          # Prefer explicit framework links; fall back to dynamic lookup alone, then to no libSystem.
+          build -framework Foundation -framework UIKit -framework AVFoundation \
+            || build \
+            || build -nostdlib
           file SpeedTweak.dylib
           ls -la SpeedTweak.dylib
       - uses: actions/upload-artifact@v4
