@@ -1,0 +1,48 @@
+name: SpeedTweak dylib (cross-build)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tweak/SpeedTweak.m'
+      - '.github/workflows/tweak-linux.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tweak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang and lld
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld
+          clang --version | head -2
+          ls -la "$(command -v ld64.lld || command -v ld64.lld-18 || echo /usr/bin)" | head -3
+      - name: Fetch the iPhoneOS SDK
+        run: |
+          curl -fsSL -o sdk.tar.gz https://github.com/theos/sdks/archive/refs/heads/master.tar.gz
+          tar xzf sdk.tar.gz
+          SDK=$(ls -d theos-sdks-master/iPhoneOS*.sdk | sort -V | tail -1)
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          ls "$SDK/System/Library/Frameworks" | head -5
+      - name: Build SpeedTweak.dylib
+        run: |
+          set -x
+          build() {
+            clang -target arm64-apple-ios16.0 -isysroot "$SDK" -fobjc-arc -O2 -dynamiclib \
+              -F"$SDK/System/Library/Frameworks" "$@" \
+              -undefined dynamic_lookup -fuse-ld=lld \
+              -o SpeedTweak.dylib tweak/SpeedTweak.m
+          }
+          build || build -nostdlib
+          file SpeedTweak.dylib
+          ls -la SpeedTweak.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeedTweak
+          path: SpeedTweak.dylib

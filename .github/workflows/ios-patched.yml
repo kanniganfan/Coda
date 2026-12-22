@@ -3,6 +3,12 @@ name: Patched iOS build (speed)
 on:
   push:
     branches: [main]
+    paths:
+      - 'Sources/**'
+      - 'ios/**'
+      - 'tweak/SpeedTweak.m'
+      - 'Package.swift'
+      - 'Package.resolved'
   workflow_dispatch:
 
 permissions:
