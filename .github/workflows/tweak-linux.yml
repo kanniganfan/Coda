@@ -25,10 +25,14 @@ jobs:
           ls -la "$(command -v ld64.lld || command -v ld64.lld-18 || echo /usr/bin)" | head -3
       - name: Fetch the iPhoneOS SDK
         run: |
+          set -euo pipefail
           curl -fsSL -o sdk.tar.gz https://github.com/theos/sdks/archive/refs/heads/master.tar.gz
           tar xzf sdk.tar.gz
-          SDK=$(ls -d theos-sdks-master/iPhoneOS*.sdk | sort -V | tail -1)
-          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          ls -d */
+          SDK=$(find . -maxdepth 2 -type d -name 'iPhoneOS*.sdk' | sort -V | tail -1)
+          [ -n "$SDK" ] || { echo 'iPhoneOS SDK not found'; ls -la; exit 1; }
+          echo "SDK=$PWD/$SDK" >> "$GITHUB_ENV"
+          echo "Using $SDK"
           ls "$SDK/System/Library/Frameworks" | head -5
       - name: Build SpeedTweak.dylib
         run: |
